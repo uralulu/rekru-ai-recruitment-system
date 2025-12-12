@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="en" th:fragment="layout" xmlns:th="http://www.thymeleaf.org"
+    xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+
+<head>
+    <meta charset="utf-8" />
+    <title>Hệ thống quản lý tuyển dụng | Rekru.</title>
+    <!-- Favicon -->
+    <link rel="icon" type="image/png" sizes="32x32" th:href="@{/assets_admin/vendors/images/favicon-32x32.png}" />
+    <link rel="icon" type="image/png" sizes="16x16" th:href="@{/assets_admin/vendors/images/favicon-16x16.png}" />
+    <style>
+        .status-dot {
+            padding-left: 24px;
+            position: relative;
+            font-weight: 500;
+            text-transform: capitalize;
+        }
+
+        .status-dot::before {
+            content: "";
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            position: absolute;
+            left: 0;
+            top: 3px;
+        }
+
+        .status-processing::before {
+            background-color: #007bff;
+            /* xanh dương */
+        }
+
+        .status-waiting::before {
+            background-color: #ffc107;
+            /* vàng */
+        }
+
+        .status-canceled::before {
+            background-color: #dc3545;
+            /* đỏ */
+        }
+
+        .status-completed::before {
+            background-color: #28a745;
+            /* xanh lá */
+        }
+
+        #toastContainer {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 99999;
+        }
+
+        .toast-custom {
+            min-width: 250px;
+            margin-top: 10px;
+            padding: 14px 18px;
+            border-radius: 8px;
+            color: white;
+            font-size: 15px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+            opacity: 0;
+            transform: translateY(20px);
+            animation: slideIn 0.4s forwards, fadeOut 0.4s ease forwards;
+        }
+
+        .toast-success {
+            background-color: #28a745;
+        }
+
+        .toast-error {
+            background-color: #dc3545;
+        }
+
+        @keyframes slideIn {
+            0% {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+
+            100% {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes fadeOut {
+            to {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <th:block th:replace="layout/dep-layout :: layout">
+        <th:block th:fragment="pageContent">
+
+
+            <div class="pd-ltr-20 xs-pd-20-10">
+                <div class="min-height-200px">
+                    <div class="page-header">
+                        <div class="row">
+                            <div class="col-md-6 col-sm-12">
+                                <div class="title">
+                                    <h4>Quản lý yêu cầu tuyển dụng</h4>
+                                </div>
+                                <nav aria-label="breadcrumb" role="navigation">
+                                    <ol class="breadcrumb">
+                                        <li class="breadcrumb-item">
+                                            <a th:href="@{/dep/dashboard}">Trang quản lý</a>
+                                        </li>
+                                        <li class="breadcrumb-item active" aria-current="page">
+                                            Quản lý yêu cầu tuyển dụng
+                                        </li>
+                                    </ol>
+                                </nav>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div th:if="${param.finish}" class="alert alert-success" role="alert">
+                        Hoàn thành yêu cầu thành công!
+                    </div>
+
+                    <div th:if="${param.reopen}" class="alert alert-success" role="alert">
+                        Mở lại yêu cầu thành công!
+                    </div>
+
+                    <div th:if="${param.cancel}" class="alert alert-success" role="alert">
+                        Huỷ yêu cầu thành công!
+                    </div>
+
+                    <ul class="nav nav-tabs customtab mb-4" role="tablist">
+                        <li class="nav-item">
+                            <a class="nav-link active" data-toggle="tab" href="#info" role="tab">Thông tin chi tiết</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" data-toggle="tab" href="#candidates" role="tab">Danh sách ứng viên</a>
+                        </li>
+                    </ul>
+
+                    <!-- Tabs content -->
+                    <div class="tab-content">
+                        <!-- Tab 1: Thông tin chi tiết -->
+                        <div class="tab-pane fade show active" id="info" role="tabpanel">
+
+                            <div class="pd-20 card-box mb-30" th:object="${requestDto}">
+                                <h4 class="text-blue h4">THÔNG TIN CHI TIẾT</h4>
+
+                                <!-- Row 1 -->
+                                <div class="form-group row">
+                                    <div class="col-md-4">
+                                        <label><strong>Mã yêu cầu</strong></label>
+                                        <p class="form-control-plaintext" th:text="*{'YC'+ id}">YC1234567</p>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label><strong>Mục tiêu</strong></label>
+                                        <p class="form-control-plaintext"
+                                            th:text="*{target == 'within-budget' ? 'Trong ngân sách' : 'Ngoài ngân sách'}">
+                                            Ngoài ngân sách</p>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label><strong>Bộ phận</strong></label>
+                                        <p class="form-control-plaintext" th:text="*{department}">T&A</p>
+                                    </div>
+                                </div>
+
+                                <!-- Row 2 -->
+                                <div class="form-group row">
+                                    <div class="col-md-4">
+                                        <label><strong>Vị trí</strong></label>
+                                        <p class="form-control-plaintext" th:text="*{position}">Junior BA</p>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label><strong>Người phụ trách</strong></label>
+                                        <p class="form-control-plaintext" th:text="*{requesterName}">Nguyen Van A</p>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label><strong>Địa điểm</strong></label>
+                                        <p class="form-control-plaintext" th:text="*{location}">12 Duy Tân</p>
+                                    </div>
+                                </div>
+
+                                <!-- Row 3 -->
+                                <div class="form-group row">
+                                    <div class="col-md-4">
+                                        <label><strong>Số lượng tuyển dụng</strong></label>
+                                        <p class="form-control-plaintext" th:text="*{quantity}">2</p>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label><strong>Loại tuyển dụng</strong></label>
+                                        <p class="form-control-plaintext"
+                                            th:text="*{reason == 'no-deadline' ? 'Không thời hạn' : 'Có thời hạn'}">Có
+                                            thời
+                                            hạn</p>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label><strong>Thời gian làm việc</strong></label>
+                                        <p class="form-control-plaintext" th:text="*{months + ' tháng'}">12 tháng</p>
+                                    </div>
+                                </div>
+
+                                <!-- Row 4 -->
+                                <div class="form-group row">
+                                    <div class="col-md-4">
+                                        <label><strong>Loại yêu cầu</strong></label>
+                                        <p class="form-control-plaintext"
+                                            th:text="*{requestType == 'new' ? 'Tuyển mới' : 'Thay thế'}">Thay thế</p>
+                                    </div>
+                                </div>
+
+                                <!-- Row 5 -->
+                                <div class="form-group row">
+                                    <div class="col-md-4">
+                                        <label><strong>Ngày bắt đầu tuyển dụng</strong></label>
+                                        <p class="form-control-plaintext" th:text="*{startDate}">30/08/2025</p>
+                                    </div>
+                                    <div class="col-md-8">
+                                        <label><strong>Ngày hoàn thành tuyển dụng</strong></label>
+                                        <p class="form-control-plaintext" th:text="*{endDate}">30/11/2025</p>
+                                    </div>
+                                </div>
+
+                                <!-- Status -->
+                                <div class="form-group row">
+                                    <div class="col-md-12">
+                                        <label><strong>Trạng thái</strong></label><br />
+                                        <span class="status-dot"
+                                            th:classappend="| status-${requestDto.requestStatus?.toLowerCase()}|"
+                                            th:text="${requestDto.requestStatus}">Waiting</span>
+                                    </div>
+                                </div>
+
+                                <!-- Explanation -->
+                                <div class="form-group">
+                                    <label><strong>Giải trình</strong></label>
+                                    <div class="form-control-plaintext" th:utext="*{explanation}">Lorem Ipsum...</div>
+                                </div>
+
+                                <!-- Job Description -->
+                                <div class="form-group">
+                                    <label><strong>Mô tả công việc</strong></label>
+                                    <div class="form-control-plaintext" th:utext="*{jobDescription}">Lorem Ipsum...
+                                    </div>
+                                </div>
+
+                                <!-- Standard -->
+                                <div class="form-group">
+                                    <label><strong>Tiêu chuẩn</strong></label>
+                                    <div class="form-control-plaintext" th:utext="*{standard}">Lorem Ipsum...</div>
+                                </div>
+
+                                <!-- Attachment -->
+                                <div class="form-group">
+                                    <label><strong>Giấy xác nhận</strong></label>
+                                    <div>
+                                        <a th:href="@{${requestDto.confirmation}}" target="_blank"
+                                            class="btn btn-info">Xem</a>
+                                    </div>
+                                </div>
+
+                                <!-- Khi yêu cầu đã COMPLETED → Hiện nút Mở lại yêu cầu -->
+                                <div class="form-group" style="text-align: right;"
+                                    th:if="${requestDto.requestStatus == 'COMPLETED'}">
+                                    <div>
+                                        <button type="button" class="btn btn-success" data-toggle="modal"
+                                            data-target="#confirmReopenModal">
+                                            Mở lại yêu cầu
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <!-- Khi yêu cầu còn WAITING hoặc PROCESSING → Hiện nút Huỷ yêu cầu -->
+                                <div class="form-group" style="text-align: right;"
+                                    th:if="${requestDto.requestStatus == 'WAITING' or requestDto.requestStatus == 'PROCESSING'}">
+                                    <div>
+                                        <button type="button" class="btn btn-danger" data-toggle="modal"
+                                            data-target="#confirmCancelModal">
+                                            Huỷ yêu cầu
+                                        </button>
+                                    </div>
+                                </div>
+                                <!-- Modal xác nhận mở lại -->
+                                <div class="modal fade" id="confirmReopenModal" tabindex="-1" role="dialog">
+                                    <div class="modal-dialog modal-dialog-centered" role="document">
+                                        <div class="modal-content">
+
+                                            <div class="modal-header">
+                                                <h5 class="modal-title">Xác nhận</h5>
+                                                <button type="button" class="close" data-dismiss="modal"
+                                                    aria-label="Close">
+                                                    <span aria-hidden="true">&times;</span>
+                                                </button>
+                                            </div>
+
+                                            <div class="modal-body">
+                                                Bạn có chắc muốn mở lại yêu cầu tuyển dụng này không?
+                                            </div>
+
+                                            <div class="modal-footer">
+
+                                                <!-- Nút Có – Điều hướng tới open -->
+                                                <a th:href="@{/dep/request/open/{reqId}(reqId=${requestDto.id})}"
+                                                    class="btn btn-success">
+                                                    Có
+                                                </a>
+                                                <button type="button" class="btn btn-secondary"
+                                                    data-dismiss="modal">Không</button>
+
+                                            </div>
+
+                                        </div>
+                                    </div>
+                                </div>
+                                <!-- Modal xác nhận hủy -->
+                                <div class="modal fade" id="confirmCancelModal" tabindex="-1" role="dialog">
+                                    <div class="modal-dialog modal-dialog-centered" role="document">
+                                        <div class="modal-content">
+
+                                            <div class="modal-header">
+                                                <h5 class="modal-title">Xác nhận</h5>
+                                                <button type="button" class="close" data-dismiss="modal"
+                                                    aria-label="Close">
+                                                    <span aria-hidden="true">&times;</span>
+                                                </button>
+                                            </div>
+
+                                            <div class="modal-body">
+                                                Bạn có chắc muốn <strong style="color:red">hủy yêu cầu tuyển
+                                                    dụng</strong> này không?
+                                            </div>
+
+                                            <div class="modal-footer">
+
+                                                <!-- Nút Có — chuyển hướng sang cancel -->
+                                                <a th:href="@{/dep/request/cancel/{reqId}(reqId=${requestDto.id})}"
+                                                    class="btn btn-danger">
+                                                    Có, hủy yêu cầu
+                                                </a>
+                                                <button type="button" class="btn btn-secondary"
+                                                    data-dismiss="modal">Không</button>
+
+                                            </div>
+
+                                        </div>
+                                    </div>
+                                </div>
+
+
+                                <!-- Back Button -->
+                                <div class="form-group row">
+                                    <div class="col-sm-12 text-right">
+                                        <a th:href="@{/dep/request}" class="btn btn-secondary">Quay lại</a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="tab-pane fade" id="candidates" role="tabpanel">
+                            <div class="pd-20 card-box">
+                                <h5 class="text-primary">Danh sách ứng viên</h5>
+                                <div class="pb-20">
+                                    <!-- Thanh công cụ với ô tìm kiếm, combo box và các nút -->
+                                    <div class="d-flex justify-content-end align-items-center mb-3">
+                                        <div class="d-flex">
+                                            <input type="text" class="form-control" id="searchInput"
+                                                placeholder="Tìm kiếm theo mã, tên..." style="width: 250px;">
+
+                                            <select class="form-control ml-3" id="roundSelect">
+                                                <option value="">Chọn vòng</option>
+                                                <option value="PRESCREEN">Sàng lọc hồ sơ</option>
+                                                <option value="PHONE_INTERVIEW">Phỏng vấn qua điện thoại</option>
+                                                <option value="HIRING_REVIEW">Đánh giá tuyển dụng</option>
+                                                <option value="ASSESSMENT_TEST">Bài kiểm tra đánh giá</option>
+                                                <option value="FIRST_INTERVIEW">Phỏng vấn vòng 1</option>
+                                                <option value="SECOND_INTERVIEW">Phỏng vấn vòng 2</option>
+                                                <option value="THIRD_INTERVIEW">Phỏng vấn vòng 3</option>
+                                                <option value="JOB_OFFER">Đề nghị tuyển dụng</option>
+                                                <option value="ONBOARDING">Hội nhập công ty</option>
+                                            </select>
+
+
+                                            <select class="form-control ml-3" id="statusSelect">
+                                                <option value="">Chọn trạng thái</option>
+                                                <option value="IN_REVIEW">Đang đánh giá</option>
+                                                <option value="FIT">Phù hợp</option>
+                                                <option value="NOT_FIT">Không phù hợp</option>
+                                                <option value="REJECTED">Bị từ chối</option>
+                                                <option value="DECLINED">Từ chối hoặc rút hồ sơ</option>
+                                                <option value="SUITABLE_FOR_OTHER_POSITION">Phù hợp với vị trí khác
+                                                </option>
+                                                <option value="SELECTED">Đã chọn</option>
+                                            </select>
+                                        </div>
+                                    </div>
+
+
+
+                                    <table class="data-table table stripe hover nowrap" id="candidateTable">
+                                        <thead>
+                                            <tr>
+                                                <th class="table-plus datatable-nosort">Mã ứng viên</th>
+                                                <th>Tên ứng viên</th>
+                                                <th>Điện thoại</th>
+                                                <th>Email</th>
+                                                <th>CV</th>
+                                                <th>Nguồn ứng tuyển</th>
+                                                <th>Vòng</th>
+                                                <th>Trạng thái</th>
+                                                <th>Đánh giá CV</th>
+                                                <th>Lịch phỏng vấn gần nhất</th>
+                                                <th>Cập nhật lần cuối</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr th:each="c : ${candidates}" class="candidate-row">
+                                                <td class="table-plus" th:text="${'UV' + c.id}" th:data-id="${c.id}"
+                                                    onclick="openModal(this)"></td>
+                                                <td th:text="${c.fullName}"></td>
+                                                <td th:text="${c.phoneNumber}"></td>
+                                                <td th:text="${c.email}"></td>
+                                                <td>
+                                                    <a th:href="@{${c.cvFile}}" target="_blank"
+                                                        class="btn btn-info">Xem</a>
+                                                </td>
+                                                <td th:text="${c.source}"></td>
+                                                <td th:text="${c.roundLabel}"></td>
+                                                <td th:text="${c.candidateStatusLabel}"></td>
+
+                                                <td>
+                                                    <select class="form-control" id="cvStatusSelect"
+                                                        th:data-id="${c.id}">
+                                                        <option value="IN_PROGRESS"
+                                                            th:selected="${c.cVEvaluationStatus == 'IN_PROGRESS'}">
+                                                            Chờ
+                                                            đánh giá
+                                                        </option>
+                                                        <option value="SUITABLE"
+                                                            th:selected="${c.cVEvaluationStatus == 'SUITABLE'}">
+                                                            Phù hợp
+                                                        </option>
+                                                        <option value="UNSUITABLE"
+                                                            th:selected="${c.cVEvaluationStatus == 'UNSUITABLE'}">
+                                                            Không
+                                                            phù hợp
+                                                        </option>
+                                                    </select>
+                                                </td>
+
+                                                <td>N/A</td>
+                                                <td th:text="${#temporals.format(c.updatedAt, 'dd/MM/yyyy HH:mm')}">
+                                                </td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+
+
+
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </th:block>
+    </th:block>
+
+    <div class="modal fade" id="detailSendModal" tabindex="-1" role="dialog" aria-labelledby="detailSendModalLabel"
+        aria-hidden="true">
+        <div class="modal-dialog modal-lg" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="detailSendModalLabel">CHI TIẾT HỒ SƠ ỨNG VIÊN</h5>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+                <div class="modal-body">
+                    <div class="pd-20 card-box mb-30">
+                        <div class="form-group row">
+                            <div class="col-md-6">
+                                <label><strong>Mã ứng viên</strong></label>
+                                <p class="form-control-plaintext" id="detailSendId">YC1234567</p>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label><strong>Tên ứng viên</strong></label>
+                                <p class="form-control-plaintext" id="detailSendFullname">YC1234567</p>
+                            </div>
+                        </div>
+
+                        <div class="form-group row">
+                            <div class="col-md-6">
+                                <label><strong>Số điện thoại</strong></label>
+                                <p class="form-control-plaintext" id="detailSendPhoneNumber">YC1234567</p>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label><strong>Email</strong></label>
+                                <p class="form-control-plaintext" id="detailSendEmail">YC1234567</p>
+                            </div>
+                        </div>
+
+                        <div class="form-group row">
+                            <div class="col-md-6">
+                                <label><strong>CV</strong></label>
+                                <p class="form-control-plaintext" id="detailSendCvFile">YC1234567</p>
+
+                            </div>
+
+                            <div class="col-md-6">
+                                <label><strong>Nguồn ứng tuyển</strong></label>
+                                <p class="form-control-plaintext" id="detailSendSource">YC1234567</p>
+                            </div>
+                        </div>
+
+                        <div class="form-group row">
+                            <div class="col-md-6">
+                                <label><strong>Người giới thiệu</strong></label>
+                                <p class="form-control-plaintext" id="detailSendIntroducer">YC1234567</p>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label><strong>Vòng</strong></label>
+                                <p class="form-control-plaintext" id="detailSendRound">YC1234567</p>
+                            </div>
+                        </div>
+
+                        <div class="form-group row">
+                            <div class="col-md-6">
+                                <label><strong>Lịch phỏng vấn gần nhất</strong></label>
+                                <p class="form-control-plaintext" id="detailSendInterviewSchedule">YC1234567</p>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label><strong>Cập nhật lần cuối</strong></label>
+                                <p class="form-control-plaintext" id="detailSendUpdatedAt">YC1234567</p>
+                            </div>
+                        </div>
+
+                        <div class="form-group row">
+                            <div class="col-md-6">
+                                <label><strong>Trạng thái</strong></label>
+                                <p class="form-control-plaintext" id="detailSendStatus">YC1234567</p>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label><strong>Đánh giá CV</strong></label>
+                                <p class="form-control-plaintext" id="detailSendCvEvaluation">YC1234567</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="pd-20 card-box mb-30">
+                        <h4 class="text-blue h4 mb-3">Bình luận về ứng viên</h4>
+                        <div id="commentsSection">
+
+                        </div>
+
+                        <form th:action="@{/dep/post/comment}" method="post">
+                            <input type="hidden" id="candidateIdSendComment" name="candidateIdSendComment">
+                            <div class="modal-body">
+                                <div class="form-group row">
+                                    <label class="col-sm-12 col-md-3 col-form-label" for="content">Nội dung</label>
+                                    <div class="col-sm-12 col-md-9">
+                                        <textarea type="text" id="content" name="content"
+                                            class="form-control"></textarea>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="submit" class="btn btn-danger" id="sendComment">Gửi</button>
+                            </div>
+                        </form>
+
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <div id="toastContainer"></div>
+
+
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/select2/4.0.13/js/select2.min.js"></script>
+    <script src="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+        $(document).ready(function () {
+            if ($.fn.dataTable.isDataTable('.data-table')) {
+                $('.data-table').DataTable().destroy();
+            }
+
+            $('.data-table').DataTable({
+                responsive: true,
+                autoWidth: false,
+            });
+        });
+    </script>
+
+    <script>
+        $('#searchInput, #roundSelect, #statusSelect').on('input change', function () {
+            filterCandidates();
+        });
+
+        function filterCandidates() {
+            var searchText = $('#searchInput').val().toLowerCase().trim();
+            var round = $('#roundSelect').val().trim();
+            var status = $('#statusSelect').val().trim();
+            $('#candidateTable tbody tr').each(function () {
+                var row = $(this);
+                var fullName = row.find('td:nth-child(2)').text().toLowerCase().trim();
+                var id = row.find('td:nth-child(1)').text().toLowerCase().trim();
+
+                var roundText = row.find('td:nth-child(7) select').val().trim();
+                var statusText = row.find('td:nth-child(8) select').val().trim();
+
+                var matchesSearch = (id.indexOf(searchText) !== -1 || fullName.indexOf(searchText) !== -1);
+                var matchesRound = (round === "" || roundText === round);
+                var matchesStatus = (status === "" || statusText === status);
+
+                if (matchesSearch && matchesRound && matchesStatus) {
+                    row.show();
+                } else {
+                    row.hide();
+                }
+            });
+        }
+    </script>
+    <script>
+        function openModal(tdElement) {
+            const candidateId = tdElement.getAttribute('data-id');
+
+            fetch(`/api/candidate/${candidateId}`, {
+                headers: {
+                    'Content-Type': 'application/json'
+                }
+            })
+                .then(response => response.json())
+                .then(data => {
+                    document.getElementById("detailSendId").textContent = data.id;
+                    document.getElementById("detailSendFullname").textContent = data.fullName;
+                    document.getElementById("detailSendPhoneNumber").textContent = data.phoneNumber;
+                    document.getElementById("detailSendEmail").textContent = data.email;
+                    document.getElementById("detailSendCvFile").innerHTML = `<a href="${data.cvFile}" target="_blank">CV ứng viên</a>`;
+                    document.getElementById("detailSendSource").textContent = data.source;
+                    document.getElementById("detailSendIntroducer").textContent = data.introducer;
+                    document.getElementById("detailSendRound").textContent = data.round;
+                    document.getElementById("detailSendInterviewSchedule").textContent = data.interviewSchedule || "Chưa có lịch phỏng vấn";
+                    document.getElementById("detailSendUpdatedAt").textContent = data.updatedAt;
+                    document.getElementById("detailSendStatus").textContent = data.candidateStatus;
+                    document.getElementById("detailSendCvEvaluation").textContent = data.cVEvaluationStatus;
+
+                    let commentsHtml = "";
+                    data.commentDtos.forEach(comment => {
+                        commentsHtml += `
+                    <div class="comment">
+                        <p><strong>${comment.reviewerName}:</strong> ${comment.content}</p>
+                        <p><small>Ngày tạo: ${comment.createdAt}</small></p>
+                    </div>
+                `;
+                    });
+
+                    document.getElementById("commentsSection").innerHTML = commentsHtml;
+                    document.getElementById("candidateIdSendComment").value = data.id;
+
+                    $('#detailSendModal').modal('show');
+                })
+                .catch(error => {
+                    console.error("Error fetching candidate details:", error);
+                });
+        }
+
+        document.getElementById('sendComment').addEventListener('click', function (event) {
+            event.preventDefault();
+
+            const candidateId = document.getElementById('candidateIdSendComment').value;
+            const content = document.getElementById('content').value;
+
+            if (!content) {
+                alert('Vui lòng nhập nội dung bình luận!');
+                return;
+            }
+
+            const commentData = {
+                candidateIdSendComment: candidateId,
+                content: content
+            };
+
+            fetch('/dep/request/comment', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(commentData)
+            })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        const newCommentHtml = `
+                    <div class="comment">
+                        <p><strong>${data.reviewerName}:</strong> ${data.content}</p>
+                        <p><small>Ngày tạo: ${data.createdAt}</small></p>
+                    </div>
+                `;
+                        document.getElementById('commentsSection').innerHTML += newCommentHtml;
+
+                        document.getElementById('content').value = '';
+
+                        alert('Bình luận đã được gửi thành công!');
+                    } else {
+                        alert('Có lỗi xảy ra khi gửi bình luận. Vui lòng thử lại!');
+                    }
+                })
+                .catch(error => {
+                    console.error("Error posting comment:", error);
+                    alert('Có lỗi xảy ra. Vui lòng thử lại sau.');
+                });
+        });
+    </script>
+
+    <script>
+        $(document).ready(function () {
+            $('#candidateTable').on('change', '#cvStatusSelect', function () {
+                var candidateId = $(this).data('id');
+                var candidateStatus = $(this).val();
+
+                $.ajax({
+                    url: '/dep/request/updateCvStatus',
+                    type: 'POST',
+                    data: {
+                        id: candidateId,
+                        candidateStatus: candidateStatus
+                    },
+                    success: function () {
+                        showToast('Cập nhật trạng thái CV thành công', true, 8000);
+                    },
+                    error: function () {
+                        showToast('Có lỗi xảy ra!', false, 8000);
+                    }
+                });
+            });
+        });
+
+        function showToast(message, isSuccess, duration = 6000) {
+            const toast = document.createElement("div");
+            toast.classList.add("toast-custom");
+            toast.classList.add(isSuccess ? "toast-success" : "toast-error");
+            toast.textContent = message;
+
+
+            toast.style.animation = `slideIn 0.4s forwards, fadeOut 0.4s ease ${duration / 1000}s forwards`;
+
+            document.getElementById("toastContainer").appendChild(toast);
+
+
+            setTimeout(() => {
+                toast.remove();
+            }, duration + 1000);
+        }
+    </script>
+
+</body>
+
+</html>

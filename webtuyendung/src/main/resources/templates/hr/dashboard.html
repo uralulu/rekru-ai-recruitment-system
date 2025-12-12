@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en" th:fragment="layout" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+
+<head>
+    <meta charset="utf-8"/>
+    <title>Hệ thống quản lý tuyển dụng | Rekru.</title>
+    <!-- Favicon -->
+    <link rel="icon" type="image/png" sizes="32x32" th:href="@{/assets_admin/vendors/images/favicon-32x32.png}" />
+    <link rel="icon" type="image/png" sizes="16x16" th:href="@{/assets_admin/vendors/images/favicon-16x16.png}" />
+
+    <style>
+        #requestStatusChart {
+            width: 100% !important;
+            height: 400px !important;
+        }
+    </style>
+</head>
+<body>
+
+<th:block th:replace="layout/hr-layout :: layout">
+    <th:block th:fragment="pageContent">
+        <div class="xs-pd-20-10 pd-ltr-20">
+            <div class="title pb-20">
+                <h2 class="h3 mb-0">Xin chào, Nhân viên HR</h2>
+            </div>
+
+            <div class="row pb-10">
+                <div class="col-xl-3 col-lg-3 col-md-6 mb-20">
+                    <div class="card-box height-100-p widget-style3">
+                        <div class="d-flex flex-wrap">
+                            <div class="widget-data">
+                                <div class="weight-700 font-24 text-dark" th:text="${futureAppointmentsCount}">150</div>
+                                <div class="font-14 text-secondary weight-500">
+                                    Lịch phỏng vấn sắp diễn ra
+                                </div>
+                            </div>
+                            <div class="widget-icon">
+                                <div class="icon" data-color="#00eccf">
+                                    <i class="icon-copy dw dw-calendar-1"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-xl-3 col-lg-3 col-md-6 mb-20">
+                    <div class="card-box height-100-p widget-style3">
+                        <div class="d-flex flex-wrap">
+                            <div class="widget-data">
+                                <div class="weight-700 font-24 text-dark" th:text="${countCandidate}"></div>
+                                <div class="font-14 text-secondary weight-500">
+                                    Ứng viên
+                                </div>
+                            </div>
+                            <div class="widget-icon">
+                                <div class="icon" data-color="#ff5b5b">
+                                    <span class="icon-copy ti-user"></span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-xl-3 col-lg-3 col-md-6 mb-20">
+                    <div class="card-box height-100-p widget-style3">
+                        <div class="d-flex flex-wrap">
+                            <div class="widget-data">
+                                <div class="weight-700 font-24 text-dark" th:text="${countPost}">150</div>
+                                <div class="font-14 text-secondary weight-500">
+                                    Bài đăng
+                                </div>
+                            </div>
+                            <div class="widget-icon">
+                                <div class="icon" data-color="#00eccf">
+                                    <i class="icon-copy dw dw-calendar-1"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-xl-3 col-lg-3 col-md-6 mb-20">
+                    <div class="card-box height-100-p widget-style3">
+                        <div class="d-flex flex-wrap">
+                            <div class="widget-data">
+                                <div class="weight-700 font-24 text-dark" th:text="${countRequest}">150</div>
+                                <div class="font-14 text-secondary weight-500">
+                                    Yêu cầu tuyển dụng trên hệ thống
+                                </div>
+                            </div>
+                            <div class="widget-icon">
+                                <div class="icon" data-color="#00eccf">
+                                    <span class="icon-copy ti-user"></span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <div class="row">
+                <div class="col-md-6 mb-30">
+                    <div class="pd-20 card-box height-100-p">
+                        <h4 class="h4 text-blue">Trạng thái yêu cầu</h4>
+                        <div id="pieChartRequest"></div>
+                    </div>
+                </div>
+
+                <div class="col-md-6 bg-white pd-20 card-box mb-30">
+                    <h4 class="h4 text-blue">Số lượng bài đăng theo tháng</h4>
+                    <div id="postChart"></div>
+                </div>
+
+            </div>
+
+
+            <div class="card-box pb-10">
+                <div class="h5 pd-20 mb-0">Lịch phỏng vấn gần nhất</div>
+                <table class="data-table table nowrap">
+                    <thead>
+                    <tr>
+                        <th class="table-plus">Ứng viên</th>
+                        <th>Vị trí tuyển dụng</th>
+                        <th>Vòng</th>
+                        <th>Kiểu phỏng vấn</th>
+                        <th>Ngày phỏng vấn</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="appointment : ${latestAppointments}">
+                        <td class="table-plus">
+                            <div class="name-avatar d-flex align-items-center">
+                                <div class="avatar mr-2 flex-shrink-0">
+                                    <img src="https://static.vecteezy.com/system/resources/previews/002/002/403/non_2x/man-with-beard-avatar-character-isolated-icon-free-vector.jpg"
+                                         class="border-radius-100 shadow" width="40" height="40" alt=""/>
+                                </div>
+                                <div class="txt">
+                                    <div class="weight-600" th:text="${appointment.candidate.fullName}">Tên ứng viên
+                                    </div>
+                                </div>
+                            </div>
+                        </td>
+                        <td th:text="${appointment.candidate.post.request.position}">Nhân viên</td>
+                        <td th:text="${appointment.round.name()}">Nhân viên</td>
+                        <td th:text="${appointment.interviewType.name()}">Nhân viên</td>
+                        <td th:text="${#temporals.format(appointment.appointmentDate, 'dd MMM yyyy')}">Ngày hẹn</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <input type="hidden" id="countProcessing" th:value="${countProcessing}">
+        <input type="hidden" id="countWaiting" th:value="${countWaiting}">
+        <input type="hidden" id="countCanceled" th:value="${countCanceled}">
+        <input type="hidden" id="countCompleted" th:value="${countCompleted}">
+        <input type="hidden" id="postCounts" th:value="${postCounts}">
+
+
+
+    </th:block>
+</th:block>
+
+<script>
+    const countProcessing = parseInt(document.getElementById('countProcessing').value);
+    const countWaiting = parseInt(document.getElementById('countWaiting').value);
+    const countCanceled = parseInt(document.getElementById('countCanceled').value);
+    const countCompleted = parseInt(document.getElementById('countCompleted').value);
+
+    var optionsPie = {
+        series: [countProcessing, countWaiting, countCanceled, countCompleted],
+        chart: {
+            type: 'donut',
+            height: 350
+        },
+        labels: ['Đang thực hiện', 'Chờ xác nhận', 'Đã huỷ', 'Hoàn thành'],
+        colors: ['#007BFF', '#FFC107', '#DC3545', '#28A745'],
+        responsive: [{
+            breakpoint: 480,
+            options: {
+                chart: {
+                    width: 200
+                },
+                legend: {
+                    position: 'bottom'
+                }
+            }
+        }]
+    };
+
+    var chart = new ApexCharts(document.querySelector("#pieChartRequest"), optionsPie);
+    chart.render();
+
+</script>
+
+<script>
+    async function fetchPostData() {
+        const year = new Date().getFullYear();
+
+        try {
+            const response = await fetch(`/api/posts-by-month?year=${year}`);
+            const postCounts = await response.json();
+
+            const months = [
+                'Tháng 1', 'Tháng 2', 'Tháng 3', 'Tháng 4', 'Tháng 5', 'Tháng 6',
+                'Tháng 7', 'Tháng 8', 'Tháng 9', 'Tháng 10', 'Tháng 11', 'Tháng 12'
+            ];
+
+            var options = {
+                series: [{
+                    name: 'Số bài đăng',
+                    data: postCounts
+                }],
+                chart: {
+                    type: 'bar',
+                    height: 350,
+                    toolbar: {
+                        show: false,
+                    }
+                },
+                plotOptions: {
+                    bar: {
+                        horizontal: false,
+                        columnWidth: '25%',
+                        endingShape: 'rounded'
+                    },
+                },
+                dataLabels: {
+                    enabled: false
+                },
+                stroke: {
+                    show: true,
+                    width: 2,
+                    colors: ['transparent']
+                },
+                xaxis: {
+                    categories: months,
+                },
+                yaxis: {
+                    title: {
+                        text: 'Số bài đăng'
+                    }
+                },
+                fill: {
+                    opacity: 1
+                },
+                tooltip: {
+                    y: {
+                        formatter: function (val) {
+                            return val + " bài đăng";
+                        }
+                    }
+                }
+            };
+
+                    var chart = new ApexCharts(document.querySelector("#postChart"), options);
+                    chart.render();
+
+                } catch (error) {
+                    console.error('Lỗi khi gọi API:', error);
+                }
+            }
+
+        fetchPostData();
+</script>
+
+</body>
+</html>

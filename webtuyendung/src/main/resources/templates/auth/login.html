@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.w3.org/1999/xhtml">
+
+<head>
+    <!-- Basic Page Info -->
+    <meta charset="utf-8" />
+    <title>Đăng nhập | Hệ thống quản lý tuyển dụng Rekru</title>
+    <!-- Apple Touch Icon -->
+    <link rel="apple-touch-icon" sizes="180x180" th:href="@{/assets_admin/vendors/images/apple-touch-icon.png}" />
+
+    <!-- Favicon -->
+    <link rel="icon" type="image/png" sizes="32x32" th:href="@{/assets_admin/vendors/images/favicon-32x32.png}" />
+    <link rel="icon" type="image/png" sizes="16x16" th:href="@{/assets_admin/vendors/images/favicon-16x16.png}" />
+
+    <!-- Mobile Specific Metas -->
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+
+    <!-- Google Font -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+
+    <!-- CSS Files -->
+    <link rel="stylesheet" type="text/css" th:href="@{/assets_admin/vendors/styles/core.css}" />
+    <link rel="stylesheet" type="text/css" th:href="@{/assets_admin/vendors/styles/icon-font.min.css}" />
+    <link rel="stylesheet" type="text/css" th:href="@{/assets_admin/vendors/styles/style.css}" />
+
+</head>
+
+<body class="login-page">
+<div class="login-header box-shadow">
+    <div class="container-fluid d-flex justify-content-between align-items-center">
+        <div class="brand-logo">
+            <a href="login.html">
+                <img th:src="@{/assets_admin/images/rekru_logo.png}" alt="" />
+            </a>
+        </div>
+    </div>
+</div>
+<div class="login-wrap d-flex align-items-center flex-wrap justify-content-center">
+    <div class="container">
+        <div class="row align-items-center">
+            <div class="col-md-6 col-lg-7">
+                <img th:src="@{/assets_admin/vendors/images/login-page-img.png}" alt="" />
+            </div>
+            <div class="col-md-6 col-lg-5">
+                <div class="login-box bg-white box-shadow border-radius-10">
+                    <div class="login-title">
+                        <h2 class="text-center text-primary">Đăng nhập</h2>
+
+                    </div>
+                    <form th:action="@{/login}" method="post">
+                        <div th:if="${param.error}">
+                            <div class="alert alert-danger" th:text="${param.message}">Thông báo lỗi đăng nhập
+                            </div>
+                        </div>
+
+                        <div class="input-group custom">
+                            <input type="text" name="email" class="form-control form-control-lg" placeholder="Email" />
+                            <div class="input-group-append custom">
+                                <span class="input-group-text"><i class="icon-copy dw dw-user1"></i></span>
+                            </div>
+                        </div>
+                        <div class="input-group custom">
+                            <input type="password" name="password" class="form-control form-control-lg" placeholder="**********" />
+                            <div class="input-group-append custom">
+                                <span class="input-group-text"><i class="dw dw-padlock1"></i></span>
+                            </div>
+                        </div>
+                        <div class="row pb-30">
+                            <div class="col-6">
+                                <div class="custom-control custom-checkbox">
+                                    <input type="checkbox" class="custom-control-input" id="customCheck1" />
+                                    <label class="custom-control-label" for="customCheck1">Ghi nhớ</label>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="forgot-password">
+                                    <a th:href="@{/forgot}">Quên mật khẩu?</a>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-sm-12">
+                                <div class="input-group mb-0">
+                                    <button class="btn btn-primary btn-lg btn-block" type="submit">Đăng nhập</button>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- welcome modal end -->
+<!-- js -->
+<script th:src="@{/assets_admin/vendors/scripts/core.js}"></script>
+<script th:src="@{/assets_admin/vendors/scripts/script.min.js}"></script>
+<script th:src="@{/assets_admin/vendors/scripts/process.js}"></script>
+<script th:src="@{/assets_admin/vendors/scripts/layout-settings.js}"></script>
+
+
+</body>
+
+</html>
